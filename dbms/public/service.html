@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Center - Vehicle Showroom Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <i class="fas fa-car"></i>
+                <span>Showroom Hub</span>
+            </div>
+            <div class="nav-menu" id="navMenu">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="showrooms.html" class="nav-link">Showrooms</a>
+                <a href="service.html" class="nav-link active">Service Center</a>
+                <a href="rental.html" class="nav-link">Rental</a>
+                <a href="profile.html" class="nav-link">Profile</a>
+                <button class="btn-logout" id="logoutBtn" style="display: none;">Logout</button>
+                <button class="btn-login" id="loginBtn">Login</button>
+            </div>
+            <div class="nav-toggle" id="navToggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Header -->
+    <section class="hero" style="padding: 60px 20px;">
+        <div class="hero-content">
+            <h1>Service Centers</h1>
+            <p>Book service appointments for your vehicles</p>
+        </div>
+    </section>
+
+    <!-- Service Centers List -->
+    <section class="container" style="padding: 40px 20px;">
+        <h2 class="section-title">Available Service Centers</h2>
+        <div id="serviceCentersList" class="grid grid-2">
+            <!-- Service centers will be loaded here -->
+        </div>
+    </section>
+
+    <!-- My Bookings -->
+    <section class="container" style="padding: 40px 20px;" id="myBookingsSection" style="display: none;">
+        <h2 class="section-title">My Service Bookings</h2>
+        <div id="myBookingsList" class="grid grid-2">
+            <!-- Bookings will be loaded here -->
+        </div>
+    </section>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('bookingModal')">&times;</span>
+            <h2>Book Service</h2>
+            <form id="bookingForm">
+                <input type="hidden" id="bookingCenterId">
+                <div class="form-group">
+                    <label>Vehicle Number *</label>
+                    <input type="text" id="bookingVehicleNo" required placeholder="e.g., KA01AB1234">
+                </div>
+                <div class="form-group">
+                    <label>Booking Date *</label>
+                    <input type="date" id="bookingDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Service Date *</label>
+                    <input type="date" id="serviceDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Service Type *</label>
+                    <select id="serviceType" required>
+                        <option value="">Select Service Type</option>
+                        <option value="Regular Service">Regular Service</option>
+                        <option value="Full Service">Full Service</option>
+                        <option value="Oil Change">Oil Change</option>
+                        <option value="Brake Service">Brake Service</option>
+                        <option value="Tire Service">Tire Service</option>
+                        <option value="Battery Check">Battery Check</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="serviceDescription" rows="3" placeholder="Describe any issues or requirements"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Estimated Cost (₹)</label>
+                    <input type="number" id="estimatedCost" min="0" step="0.01" placeholder="Optional">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Book Service</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        let selectedCenterId = null;
+
+        async function loadServiceCenters() {
+            const result = await apiRequest('/service-centers');
+            if (result.success) {
+                displayServiceCenters(result.data);
+            } else {
+                showAlert('Failed to load service centers', 'error');
+            }
+        }
+
+        function displayServiceCenters(centers) {
+            const container = document.getElementById('serviceCentersList');
+            container.innerHTML = '';
+
+            centers.forEach(center => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3 class="card-title">${center.Name}</h3>
+                        <span class="badge ${center.Status === 'Open' ? 'badge-success' : 'badge-danger'}">
+                            ${center.Status}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <p><i class="fas fa-map-marker-alt"></i> ${center.Location}</p>
+                        <p><i class="fas fa-phone"></i> ${center.Contact}</p>
+                        ${center.Opening_Time ? `<p><i class="fas fa-clock"></i> ${center.Opening_Time} - ${center.Closing_Time}</p>` : ''}
+                        <p><i class="fas fa-calendar-check"></i> Available Slots: ${center.Available_Slots} / ${center.Total_Slots}</p>
+                    </div>
+                    <div class="card-footer">
+                        <button class="btn btn-primary" onclick="openBookingModal(${center.CenterID})" ${center.Available_Slots <= 0 ? 'disabled' : ''}>
+                            Book Service
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function openBookingModal(centerId) {
+            if (!authToken) {
+                showAlert('Please login to book a service', 'error');
+                openModal('loginModal');
+                return;
+            }
+
+            selectedCenterId = centerId;
+            document.getElementById('bookingCenterId').value = centerId;
+            
+            // Set minimum date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('bookingDate').min = today;
+            document.getElementById('serviceDate').min = today;
+            document.getElementById('bookingDate').value = today;
+            
+            openModal('bookingModal');
+        }
+
+        async function loadMyBookings() {
+            if (!authToken) {
+                document.getElementById('myBookingsSection').style.display = 'none';
+                return;
+            }
+
+            const result = await apiRequest('/service-bookings');
+            if (result.success) {
+                document.getElementById('myBookingsSection').style.display = 'block';
+                displayMyBookings(result.data);
+            }
+        }
+
+        function displayMyBookings(bookings) {
+            const container = document.getElementById('myBookingsList');
+            container.innerHTML = '';
+
+            if (bookings.length === 0) {
+                container.innerHTML = '<p class="text-center">No bookings found</p>';
+                return;
+            }
+
+            bookings.forEach(booking => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3 class="card-title">${booking.CenterName}</h3>
+                        <span class="badge ${getBookingStatusBadge(booking.Status)}">
+                            ${booking.Status}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Vehicle No:</strong> ${booking.VehicleNo}</p>
+                        <p><strong>Service Date:</strong> ${new Date(booking.Service_Date).toLocaleDateString()}</p>
+                        <p><strong>Service Type:</strong> ${booking.Service_Type || 'N/A'}</p>
+                        <p><strong>Location:</strong> ${booking.Location}</p>
+                        ${booking.Estimated_Cost ? `<p><strong>Estimated Cost:</strong> ₹${parseFloat(booking.Estimated_Cost).toLocaleString('en-IN')}</p>` : ''}
+                        ${booking.Description ? `<p><strong>Description:</strong> ${booking.Description}</p>` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function getBookingStatusBadge(status) {
+            switch(status) {
+                case 'Completed': return 'badge-success';
+                case 'In Progress': return 'badge-info';
+                case 'Confirmed': return 'badge-info';
+                case 'Cancelled': return 'badge-danger';
+                default: return 'badge-warning';
+            }
+        }
+
+        // Booking form handler
+        document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!authToken) {
+                showAlert('Please login to book a service', 'error');
+                closeModal('bookingModal');
+                openModal('loginModal');
+                return;
+            }
+
+            const bookingData = {
+                vehicleNo: document.getElementById('bookingVehicleNo').value,
+                centerId: selectedCenterId,
+                bookingDate: document.getElementById('bookingDate').value,
+                serviceDate: document.getElementById('serviceDate').value,
+                serviceType: document.getElementById('serviceType').value,
+                description: document.getElementById('serviceDescription').value,
+                estimatedCost: document.getElementById('estimatedCost').value || null
+            };
+
+            const result = await apiRequest('/service-booking', {
+                method: 'POST',
+                body: JSON.stringify(bookingData)
+            });
+
+            if (result.success) {
+                showAlert('Service booked successfully!', 'success');
+                closeModal('bookingModal');
+                loadServiceCenters();
+                loadMyBookings();
+            } else {
+                showAlert(result.error || 'Failed to book service', 'error');
+            }
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadServiceCenters();
+            loadMyBookings();
+        });
+    </script>
+    <script src="script.js"></script>
+</body>
+</html>
+
+
+
+

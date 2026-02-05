@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rental Service - Vehicle Showroom Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <i class="fas fa-car"></i>
+                <span>Showroom Hub</span>
+            </div>
+            <div class="nav-menu" id="navMenu">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="showrooms.html" class="nav-link">Showrooms</a>
+                <a href="service.html" class="nav-link">Service Center</a>
+                <a href="rental.html" class="nav-link active">Rental</a>
+                <a href="profile.html" class="nav-link">Profile</a>
+                <button class="btn-logout" id="logoutBtn" style="display: none;">Logout</button>
+                <button class="btn-login" id="loginBtn">Login</button>
+            </div>
+            <div class="nav-toggle" id="navToggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Header -->
+    <section class="hero" style="padding: 60px 20px;">
+        <div class="hero-content">
+            <h1>Rental Service</h1>
+            <p>Rent unused vehicles for your needs</p>
+        </div>
+    </section>
+
+    <!-- Rental Vehicles -->
+    <section class="container" style="padding: 40px 20px;">
+        <h2 class="section-title">Available Rental Vehicles</h2>
+        <div id="rentalVehiclesList" class="grid grid-3">
+            <!-- Vehicles will be loaded here -->
+        </div>
+    </section>
+
+    <!-- My Rentals -->
+    <section class="container" style="padding: 40px 20px;" id="myRentalsSection" style="display: none;">
+        <h2 class="section-title">My Rentals</h2>
+        <div id="myRentalsList" class="grid grid-2">
+            <!-- Rentals will be loaded here -->
+        </div>
+    </section>
+
+    <!-- Rental Booking Modal -->
+    <div id="rentalModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('rentalModal')">&times;</span>
+            <h2>Book Rental</h2>
+            <form id="rentalForm">
+                <input type="hidden" id="rentalVehicleId">
+                <div id="rentalVehicleInfo" class="card-body" style="margin-bottom: 20px;">
+                    <!-- Vehicle info will be shown here -->
+                </div>
+                <div class="form-group">
+                    <label>Start Date *</label>
+                    <input type="date" id="rentalStartDate" required>
+                </div>
+                <div class="form-group">
+                    <label>End Date *</label>
+                    <input type="date" id="rentalEndDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Number of Members</label>
+                    <input type="number" id="rentalMembers" min="1" value="1">
+                </div>
+                <div class="form-group">
+                    <label>Estimated Kilometers</label>
+                    <input type="number" id="rentalEstKm" min="0" placeholder="Optional">
+                </div>
+                <div class="form-group">
+                    <label>Total Price (₹) *</label>
+                    <input type="number" id="rentalPrice" required min="0" step="0.01">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Confirm Rental</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        async function loadRentalVehicles() {
+            const result = await apiRequest('/rental/vehicles');
+            if (result.success) {
+                displayRentalVehicles(result.data);
+            } else {
+                showAlert('Failed to load rental vehicles', 'error');
+            }
+        }
+
+        function displayRentalVehicles(vehicles) {
+            const container = document.getElementById('rentalVehiclesList');
+            container.innerHTML = '';
+
+            if (vehicles.length === 0) {
+                container.innerHTML = '<p class="text-center">No rental vehicles available</p>';
+                return;
+            }
+
+            vehicles.forEach(vehicle => {
+                if (vehicle.Availability === 'Sold') return; // Skip sold vehicles
+
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3 class="card-title">${vehicle.Brand} ${vehicle.Model}</h3>
+                        <span class="badge ${vehicle.Availability === 'Available' ? 'badge-success' : 'badge-warning'}">
+                            ${vehicle.Availability}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Type:</strong> ${vehicle.Type}</p>
+                        <p><strong>Year:</strong> ${vehicle.Year || 'N/A'}</p>
+                        <p><strong>Color:</strong> ${vehicle.Color || 'N/A'}</p>
+                        <p><strong>Mileage:</strong> ${vehicle.Mileage || 'N/A'}</p>
+                        <p><strong>Showroom:</strong> ${vehicle.ShowroomName || 'N/A'}</p>
+                    </div>
+                    <div class="card-footer">
+                        <button class="btn btn-primary" onclick="openRentalModal(${vehicle.VehicleID})" ${vehicle.Availability === 'Sold' ? 'disabled' : ''}>
+                            Rent Now
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function openRentalModal(vehicleId) {
+            if (!authToken) {
+                showAlert('Please login to rent a vehicle', 'error');
+                openModal('loginModal');
+                return;
+            }
+
+            const result = await apiRequest(`/search/vehicles?availability=Available`);
+            const vehicle = result.success ? result.data.find(v => v.VehicleID === vehicleId) : null;
+
+            if (!vehicle) {
+                showAlert('Vehicle not found', 'error');
+                return;
+            }
+
+            document.getElementById('rentalVehicleId').value = vehicleId;
+            document.getElementById('rentalVehicleInfo').innerHTML = `
+                <p><strong>${vehicle.Brand} ${vehicle.Model}</strong></p>
+                <p>Type: ${vehicle.Type} | Year: ${vehicle.Year || 'N/A'}</p>
+                <p>Color: ${vehicle.Color || 'N/A'} | Mileage: ${vehicle.Mileage || 'N/A'}</p>
+            `;
+
+            // Set minimum date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('rentalStartDate').min = today;
+            document.getElementById('rentalEndDate').min = today;
+            document.getElementById('rentalStartDate').value = today;
+
+            // Calculate default price (example: ₹1000 per day)
+            document.getElementById('rentalStartDate').addEventListener('change', calculatePrice);
+            document.getElementById('rentalEndDate').addEventListener('change', calculatePrice);
+
+            openModal('rentalModal');
+        }
+
+        function calculatePrice() {
+            const startDate = new Date(document.getElementById('rentalStartDate').value);
+            const endDate = new Date(document.getElementById('rentalEndDate').value);
+            
+            if (startDate && endDate && endDate >= startDate) {
+                const days = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+                const basePrice = 1000; // ₹1000 per day
+                const totalPrice = days * basePrice;
+                document.getElementById('rentalPrice').value = totalPrice;
+            }
+        }
+
+        async function loadMyRentals() {
+            if (!authToken) {
+                document.getElementById('myRentalsSection').style.display = 'none';
+                return;
+            }
+
+            const result = await apiRequest('/rental/my-rentals');
+            if (result.success) {
+                document.getElementById('myRentalsSection').style.display = 'block';
+                displayMyRentals(result.data);
+            }
+        }
+
+        function displayMyRentals(rentals) {
+            const container = document.getElementById('myRentalsList');
+            container.innerHTML = '';
+
+            if (rentals.length === 0) {
+                container.innerHTML = '<p class="text-center">No rentals found</p>';
+                return;
+            }
+
+            rentals.forEach(rental => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3 class="card-title">${rental.Brand} ${rental.Model}</h3>
+                        <span class="badge ${getRentalStatusBadge(rental.Status)}">
+                            ${rental.Status}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Type:</strong> ${rental.Type}</p>
+                        <p><strong>Color:</strong> ${rental.Color || 'N/A'}</p>
+                        <p><strong>Start Date:</strong> ${new Date(rental.StartDate).toLocaleDateString()}</p>
+                        <p><strong>End Date:</strong> ${new Date(rental.EndDate).toLocaleDateString()}</p>
+                        <p><strong>Members:</strong> ${rental.Members}</p>
+                        ${rental.Est_KM ? `<p><strong>Estimated KM:</strong> ${rental.Est_KM}</p>` : ''}
+                        <p><strong>Price:</strong> ₹${parseFloat(rental.Price).toLocaleString('en-IN')}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function getRentalStatusBadge(status) {
+            switch(status) {
+                case 'Active': return 'badge-success';
+                case 'Completed': return 'badge-info';
+                case 'Cancelled': return 'badge-danger';
+                default: return 'badge-warning';
+            }
+        }
+
+        // Rental form handler
+        document.getElementById('rentalForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!authToken) {
+                showAlert('Please login to rent a vehicle', 'error');
+                closeModal('rentalModal');
+                openModal('loginModal');
+                return;
+            }
+
+            const rentalData = {
+                vehicleId: parseInt(document.getElementById('rentalVehicleId').value),
+                startDate: document.getElementById('rentalStartDate').value,
+                endDate: document.getElementById('rentalEndDate').value,
+                members: parseInt(document.getElementById('rentalMembers').value) || 1,
+                estKm: document.getElementById('rentalEstKm').value ? parseInt(document.getElementById('rentalEstKm').value) : null,
+                price: parseFloat(document.getElementById('rentalPrice').value)
+            };
+
+            const result = await apiRequest('/rental/book', {
+                method: 'POST',
+                body: JSON.stringify(rentalData)
+            });
+
+            if (result.success) {
+                showAlert('Rental booked successfully!', 'success');
+                closeModal('rentalModal');
+                loadRentalVehicles();
+                loadMyRentals();
+            } else {
+                showAlert(result.error || 'Failed to book rental', 'error');
+            }
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadRentalVehicles();
+            loadMyRentals();
+        });
+    </script>
+    <script src="script.js"></script>
+</body>
+</html>
+
+
+
+

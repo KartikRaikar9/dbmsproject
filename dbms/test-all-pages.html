@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test All Pages</title>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        .test-item { margin: 10px 0; padding: 10px; border: 1px solid #ddd; }
+        .pass { background: #d4edda; }
+        .fail { background: #f8d7da; }
+        a { display: inline-block; margin: 5px; padding: 10px; background: #007bff; color: white; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <h1>Page Testing Checklist</h1>
+    
+    <div class="test-item">
+        <h3>✅ Fixed Issues:</h3>
+        <ul>
+            <li>✅ Login page - Fixed table names (user_details instead of User_Details)</li>
+            <li>✅ Signup page - Removed auth header requirement</li>
+            <li>✅ All table names updated to lowercase</li>
+            <li>✅ Passwords set for all existing users: "password123"</li>
+            <li>✅ Column names matched to actual database schema</li>
+        </ul>
+    </div>
+
+    <div class="test-item">
+        <h3>Test Credentials:</h3>
+        <p><strong>Contact:</strong> 9876543210</p>
+        <p><strong>Password:</strong> password123</p>
+    </div>
+
+    <div class="test-item">
+        <h3>Pages to Test:</h3>
+        <a href="index.html">Home Page</a>
+        <a href="showrooms.html">Showrooms</a>
+        <a href="service.html">Service Center</a>
+        <a href="rental.html">Rental</a>
+        <a href="profile.html">Profile</a>
+    </div>
+
+    <div class="test-item">
+        <h3>API Endpoints Status:</h3>
+        <ul>
+            <li>POST /api/login - ✅ Fixed</li>
+            <li>POST /api/register - ✅ Fixed</li>
+            <li>GET /api/showrooms - ✅ Fixed</li>
+            <li>GET /api/service-centers - ✅ Fixed</li>
+            <li>GET /api/rental/vehicles - ✅ Fixed</li>
+            <li>GET /api/profile - ✅ Fixed</li>
+        </ul>
+    </div>
+</body>
+</html>
+
+

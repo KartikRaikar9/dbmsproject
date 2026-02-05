@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Login</title>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        .test { margin: 10px 0; padding: 10px; border: 1px solid #ddd; }
+        button { padding: 10px; margin: 5px; }
+        #result { margin-top: 20px; padding: 10px; background: #f0f0f0; }
+    </style>
+</head>
+<body>
+    <h1>Login Debug Test</h1>
+    
+    <div class="test">
+        <h3>Test 1: Check Server Connection</h3>
+        <button onclick="testServer()">Test Server</button>
+        <div id="serverResult"></div>
+    </div>
+
+    <div class="test">
+        <h3>Test 2: Test Login API</h3>
+        <input type="text" id="testContact" placeholder="Contact" value="9876543210">
+        <input type="password" id="testPassword" placeholder="Password" value="password123">
+        <button onclick="testLoginAPI()">Test Login</button>
+        <div id="loginResult"></div>
+    </div>
+
+    <div class="test">
+        <h3>Test 3: Check Database</h3>
+        <button onclick="testDatabase()">Test Database Query</button>
+        <div id="dbResult"></div>
+    </div>
+
+    <div id="result"></div>
+
+    <script>
+        async function testServer() {
+            const result = document.getElementById('serverResult');
+            result.innerHTML = 'Testing...';
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/showrooms');
+                if (response.ok) {
+                    result.innerHTML = '✅ Server is running and responding!';
+                } else {
+                    result.innerHTML = '❌ Server responded with error: ' + response.status;
+                }
+            } catch (error) {
+                result.innerHTML = '❌ Cannot connect to server. Make sure server is running: <code>cmd /c npm start</code><br>Error: ' + error.message;
+            }
+        }
+
+        async function testLoginAPI() {
+            const result = document.getElementById('loginResult');
+            const contact = document.getElementById('testContact').value;
+            const password = document.getElementById('testPassword').value;
+            
+            result.innerHTML = 'Testing login...';
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ contact, password })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    result.innerHTML = '✅ Login successful!<br>Token: ' + data.token.substring(0, 20) + '...<br>User: ' + data.user.name;
+                } else {
+                    result.innerHTML = '❌ Login failed: ' + (data.error || 'Unknown error') + '<br>Status: ' + response.status;
+                }
+            } catch (error) {
+                result.innerHTML = '❌ Network error: ' + error.message;
+            }
+        }
+
+        async function testDatabase() {
+            const result = document.getElementById('dbResult');
+            result.innerHTML = 'Testing database...';
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ contact: '9876543210', password: 'wrongpassword' })
+                });
+
+                const data = await response.json();
+                
+                if (data.error === 'Invalid password') {
+                    result.innerHTML = '✅ Database connection working! User found, password check working.';
+                } else if (data.error === 'User not found') {
+                    result.innerHTML = '⚠ Database working but user not found. Check if data was inserted.';
+                } else {
+                    result.innerHTML = 'Response: ' + JSON.stringify(data);
+                }
+            } catch (error) {
+                result.innerHTML = '❌ Error: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>
+
+

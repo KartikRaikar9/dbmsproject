@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Vehicle Showroom Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <i class="fas fa-car"></i>
+                <span>Showroom Hub</span>
+            </div>
+            <div class="nav-menu" id="navMenu">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="showrooms.html" class="nav-link">Showrooms</a>
+                <a href="service.html" class="nav-link">Service Center</a>
+                <a href="rental.html" class="nav-link">Rental</a>
+                <a href="profile.html" class="nav-link active">Profile</a>
+                <button class="btn-logout" id="logoutBtn" style="display: none;">Logout</button>
+                <button class="btn-login" id="loginBtn">Login</button>
+            </div>
+            <div class="nav-toggle" id="navToggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Header -->
+    <section class="hero" style="padding: 60px 20px;">
+        <div class="hero-content">
+            <h1>My Profile</h1>
+            <p>Manage your account and vehicles</p>
+        </div>
+    </section>
+
+    <!-- Profile Section -->
+    <section class="container" style="padding: 40px 20px;">
+        <div id="loginPrompt" class="card text-center">
+            <h2>Please Login</h2>
+            <p>You need to login to view your profile</p>
+            <button class="btn btn-primary" onclick="openModal('loginModal')">Login</button>
+        </div>
+
+        <div id="profileContent" style="display: none;">
+            <!-- User Profile -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Personal Information</h2>
+                    <button class="btn btn-outline" onclick="toggleEditProfile()">Edit</button>
+                </div>
+                <div class="card-body" id="profileInfo">
+                    <!-- Profile info will be loaded here -->
+                </div>
+                <div class="card-body" id="editProfileForm" style="display: none;">
+                    <form id="updateProfileForm">
+                        <div class="grid grid-2">
+                            <div class="form-group">
+                                <label>Full Name</label>
+                                <input type="text" id="editName" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Date of Birth</label>
+                                <input type="date" id="editDOB" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Contact Number</label>
+                                <input type="tel" id="editContact" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" id="editEmail">
+                            </div>
+                            <div class="form-group">
+                                <label>Aadhar/License Number</label>
+                                <input type="text" id="editAadhar">
+                            </div>
+                            <div class="form-group">
+                                <label>Number of Vehicles</label>
+                                <input type="number" id="editVehicles" min="0">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Upload New Photo</label>
+                            <input type="file" id="editPhoto" accept="image/*,application/pdf">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Update Profile</button>
+                        <button type="button" class="btn btn-outline" onclick="toggleEditProfile()">Cancel</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Owned Vehicles -->
+            <div class="card mt-20">
+                <div class="card-header">
+                    <h2 class="card-title">My Vehicles</h2>
+                    <button class="btn btn-primary" onclick="openAddVehicleModal()">Add Vehicle</button>
+                </div>
+                <div class="card-body">
+                    <div id="ownedVehiclesList" class="grid grid-2">
+                        <!-- Vehicles will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Service Reminders -->
+            <div class="card mt-20">
+                <div class="card-header">
+                    <h2 class="card-title">Service Reminders</h2>
+                    <button class="btn btn-primary" onclick="openAddReminderModal()">Add Reminder</button>
+                </div>
+                <div class="card-body">
+                    <div id="remindersList" class="grid grid-2">
+                        <!-- Reminders will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Referrals -->
+            <div class="card mt-20">
+                <div class="card-header">
+                    <h2 class="card-title">My Referrals</h2>
+                </div>
+                <div class="card-body">
+                    <div id="referralsList" class="grid grid-2">
+                        <!-- Referrals will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coupons -->
+            <div class="card mt-20">
+                <div class="card-header">
+                    <h2 class="card-title">My Coupons</h2>
+                </div>
+                <div class="card-body">
+                    <div id="couponsList" class="grid grid-3">
+                        <!-- Coupons will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Add Vehicle Modal -->
+    <div id="addVehicleModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('addVehicleModal')">&times;</span>
+            <h2>Add Vehicle</h2>
+            <form id="addVehicleForm">
+                <div class="form-group">
+                    <label>Vehicle Number *</label>
+                    <input type="text" id="vehicleNo" required placeholder="e.g., KA01AB1234">
+                </div>
+                <div class="form-group">
+                    <label>Vehicle Type *</label>
+                    <select id="vehicleType" required>
+                        <option value="">Select Type</option>
+                        <option value="Car">Car</option>
+                        <option value="Bike">Bike</option>
+                        <option value="Scooter">Scooter</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Brand *</label>
+                    <input type="text" id="vehicleBrand" required>
+                </div>
+                <div class="form-group">
+                    <label>Model *</label>
+                    <input type="text" id="vehicleModel" required>
+                </div>
+                <div class="form-group">
+                    <label>Purchase Date</label>
+                    <input type="date" id="purchaseDate">
+                </div>
+                <div class="form-group">
+                    <label>Last Service Date</label>
+                    <input type="date" id="lastServiceDate">
+                </div>
+                <div class="form-group">
+                    <label>Next Service Date</label>
+                    <input type="date" id="nextServiceDate">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Add Vehicle</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Reminder Modal -->
+    <div id="addReminderModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('addReminderModal')">&times;</span>
+            <h2>Add Service Reminder</h2>
+            <form id="addReminderForm">
+                <div class="form-group">
+                    <label>Vehicle Number *</label>
+                    <input type="text" id="reminderVehicleNo" required placeholder="e.g., KA01AB1234">
+                </div>
+                <div class="form-group">
+                    <label>Service Date *</label>
+                    <input type="date" id="reminderServiceDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Reminder Date *</label>
+                    <input type="date" id="reminderDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Message</label>
+                    <textarea id="reminderMessage" rows="3" placeholder="Optional reminder message"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Add Reminder</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        let userProfile = null;
+
+        async function loadProfile() {
+            if (!authToken) {
+                document.getElementById('loginPrompt').style.display = 'block';
+                document.getElementById('profileContent').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('loginPrompt').style.display = 'none';
+            document.getElementById('profileContent').style.display = 'block';
+
+            const result = await apiRequest('/profile');
+            if (result.success) {
+                userProfile = result.data;
+                displayProfile(result.data);
+                loadOwnedVehicles();
+                loadReminders();
+                loadReferrals();
+                loadCoupons();
+            } else {
+                showAlert('Failed to load profile', 'error');
+            }
+        }
+
+        function displayProfile(data) {
+            const user = data.user;
+            document.getElementById('profileInfo').innerHTML = `
+                <div class="grid grid-2">
+                    <div>
+                        <p><strong>Name:</strong> ${user.Name}</p>
+                        <p><strong>Date of Birth:</strong> ${new Date(user.DOB).toLocaleDateString()}</p>
+                        <p><strong>Contact:</strong> ${user.Contact}</p>
+                    </div>
+                    <div>
+                        <p><strong>Email:</strong> ${user.Email || 'Not provided'}</p>
+                        <p><strong>Aadhar/License:</strong> ${user.Aadhar_License || 'Not provided'}</p>
+                        <p><strong>Vehicles Owned:</strong> ${user.No_of_Vehicles}</p>
+                    </div>
+                </div>
+                ${user.Photo_Path ? `<p><strong>Photo:</strong> <a href="/${user.Photo_Path}" target="_blank">View</a></p>` : ''}
+            `;
+
+            // Populate edit form
+            document.getElementById('editName').value = user.Name;
+            document.getElementById('editDOB').value = user.DOB;
+            document.getElementById('editContact').value = user.Contact;
+            document.getElementById('editEmail').value = user.Email || '';
+            document.getElementById('editAadhar').value = user.Aadhar_License || '';
+            document.getElementById('editVehicles').value = user.No_of_Vehicles;
+        }
+
+        function toggleEditProfile() {
+            const info = document.getElementById('profileInfo');
+            const form = document.getElementById('editProfileForm');
+            if (form.style.display === 'none') {
+                info.style.display = 'none';
+                form.style.display = 'block';
+            } else {
+                info.style.display = 'block';
+                form.style.display = 'none';
+            }
+        }
+
+        async function loadOwnedVehicles() {
+            if (!userProfile) return;
+
+            const vehicles = userProfile.ownedVehicles || [];
+            const container = document.getElementById('ownedVehiclesList');
+            container.innerHTML = '';
+
+            if (vehicles.length === 0) {
+                container.innerHTML = '<p>No vehicles added yet</p>';
+                return;
+            }
+
+            vehicles.forEach(vehicle => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-body">
+                        <h3>${vehicle.VehicleNo}</h3>
+                        <p><strong>Type:</strong> ${vehicle.VehicleType}</p>
+                        <p><strong>Brand:</strong> ${vehicle.Brand}</p>
+                        <p><strong>Model:</strong> ${vehicle.Model}</p>
+                        ${vehicle.NextServiceDate ? `<p><strong>Next Service:</strong> ${new Date(vehicle.NextServiceDate).toLocaleDateString()}</p>` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function loadReminders() {
+            const result = await apiRequest('/reminders');
+            if (result.success) {
+                displayReminders(result.data);
+            }
+        }
+
+        function displayReminders(reminders) {
+            const container = document.getElementById('remindersList');
+            container.innerHTML = '';
+
+            if (reminders.length === 0) {
+                container.innerHTML = '<p>No reminders set</p>';
+                return;
+            }
+
+            reminders.forEach(reminder => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3>${reminder.VehicleNo}</h3>
+                        <span class="badge ${getReminderStatusBadge(reminder.Status)}">
+                            ${reminder.Status}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Service Date:</strong> ${new Date(reminder.ServiceDate).toLocaleDateString()}</p>
+                        <p><strong>Reminder Date:</strong> ${new Date(reminder.ReminderDate).toLocaleDateString()}</p>
+                        ${reminder.Message ? `<p><strong>Message:</strong> ${reminder.Message}</p>` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function getReminderStatusBadge(status) {
+            switch(status) {
+                case 'Sent': return 'badge-success';
+                case 'Completed': return 'badge-info';
+                case 'Expired': return 'badge-danger';
+                default: return 'badge-warning';
+            }
+        }
+
+        async function loadReferrals() {
+            const result = await apiRequest('/referral/my-referrals');
+            if (result.success) {
+                displayReferrals(result.data);
+            }
+        }
+
+        function displayReferrals(referrals) {
+            const container = document.getElementById('referralsList');
+            container.innerHTML = '';
+
+            if (referrals.length === 0) {
+                container.innerHTML = '<p>No referrals yet</p>';
+                return;
+            }
+
+            referrals.forEach(referral => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3>${referral.ReferredUserName}</h3>
+                        <span class="badge ${referral.RewardStatus === 'Redeemed' ? 'badge-success' : 'badge-warning'}">
+                            ${referral.RewardStatus}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Contact:</strong> ${referral.ReferredUserContact}</p>
+                        <p><strong>Coupon Code:</strong> ${referral.CouponCode}</p>
+                        <p><strong>Discount:</strong> ${referral.Discount_Percent}%</p>
+                        <p><strong>Reward Type:</strong> ${referral.Reward_Type}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function loadCoupons() {
+            const result = await apiRequest('/coupons');
+            if (result.success) {
+                displayCoupons(result.data);
+            }
+        }
+
+        function displayCoupons(coupons) {
+            const container = document.getElementById('couponsList');
+            container.innerHTML = '';
+
+            if (coupons.length === 0) {
+                container.innerHTML = '<p>No active coupons</p>';
+                return;
+            }
+
+            coupons.forEach(coupon => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3>${coupon.CouponCode}</h3>
+                        <span class="badge ${coupon.Status === 'Active' ? 'badge-success' : 'badge-danger'}">
+                            ${coupon.Status}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Discount:</strong> ${coupon.Discount_Percent}%</p>
+                        ${coupon.Min_Purchase ? `<p><strong>Min Purchase:</strong> ₹${parseFloat(coupon.Min_Purchase).toLocaleString('en-IN')}</p>` : ''}
+                        ${coupon.Max_Discount ? `<p><strong>Max Discount:</strong> ₹${parseFloat(coupon.Max_Discount).toLocaleString('en-IN')}</p>` : ''}
+                        ${coupon.Expires_At ? `<p><strong>Expires:</strong> ${new Date(coupon.Expires_At).toLocaleDateString()}</p>` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function openAddVehicleModal() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('purchaseDate').max = today;
+            document.getElementById('lastServiceDate').max = today;
+            openModal('addVehicleModal');
+        }
+
+        function openAddReminderModal() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('reminderServiceDate').min = today;
+            document.getElementById('reminderDate').min = today;
+            openModal('addReminderModal');
+        }
+
+        // Add vehicle form handler
+        document.getElementById('addVehicleForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const vehicleData = {
+                vehicleNo: document.getElementById('vehicleNo').value,
+                vehicleType: document.getElementById('vehicleType').value,
+                brand: document.getElementById('vehicleBrand').value,
+                model: document.getElementById('vehicleModel').value,
+                purchaseDate: document.getElementById('purchaseDate').value || null,
+                lastServiceDate: document.getElementById('lastServiceDate').value || null,
+                nextServiceDate: document.getElementById('nextServiceDate').value || null
+            };
+
+            const result = await apiRequest('/owned-vehicles', {
+                method: 'POST',
+                body: JSON.stringify(vehicleData)
+            });
+
+            if (result.success) {
+                showAlert('Vehicle added successfully!', 'success');
+                closeModal('addVehicleModal');
+                loadProfile();
+            } else {
+                showAlert(result.error || 'Failed to add vehicle', 'error');
+            }
+        });
+
+        // Add reminder form handler
+        document.getElementById('addReminderForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const reminderData = {
+                vehicleNo: document.getElementById('reminderVehicleNo').value,
+                serviceDate: document.getElementById('reminderServiceDate').value,
+                reminderDate: document.getElementById('reminderDate').value,
+                message: document.getElementById('reminderMessage').value || null
+            };
+
+            const result = await apiRequest('/reminder', {
+                method: 'POST',
+                body: JSON.stringify(reminderData)
+            });
+
+            if (result.success) {
+                showAlert('Reminder added successfully!', 'success');
+                closeModal('addReminderModal');
+                loadReminders();
+            } else {
+                showAlert(result.error || 'Failed to add reminder', 'error');
+            }
+        });
+
+        // Update profile form handler
+        document.getElementById('updateProfileForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData();
+            formData.append('name', document.getElementById('editName').value);
+            formData.append('dob', document.getElementById('editDOB').value);
+            formData.append('contact', document.getElementById('editContact').value);
+            formData.append('email', document.getElementById('editEmail').value);
+            formData.append('aadharLicense', document.getElementById('editAadhar').value);
+            formData.append('noOfVehicles', document.getElementById('editVehicles').value);
+
+            const photoFile = document.getElementById('editPhoto').files[0];
+            if (photoFile) {
+                formData.append('photo', photoFile);
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/profile`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert('Profile updated successfully!', 'success');
+                    toggleEditProfile();
+                    loadProfile();
+                } else {
+                    showAlert(data.error || 'Failed to update profile', 'error');
+                }
+            } catch (error) {
+                showAlert('Network error', 'error');
+            }
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadProfile();
+        });
+    </script>
+    <script src="script.js"></script>
+</body>
+</html>
+
+
+
+

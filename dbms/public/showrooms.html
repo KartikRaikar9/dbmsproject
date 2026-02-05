@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Showrooms - Vehicle Showroom Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <i class="fas fa-car"></i>
+                <span>Showroom Hub</span>
+            </div>
+            <div class="nav-menu" id="navMenu">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="showrooms.html" class="nav-link active">Showrooms</a>
+                <a href="service.html" class="nav-link">Service Center</a>
+                <a href="rental.html" class="nav-link">Rental</a>
+                <a href="profile.html" class="nav-link">Profile</a>
+                <button class="btn-logout" id="logoutBtn" style="display: none;">Logout</button>
+                <button class="btn-login" id="loginBtn">Login</button>
+            </div>
+            <div class="nav-toggle" id="navToggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Header -->
+    <section class="hero" style="padding: 60px 20px;">
+        <div class="hero-content">
+            <h1>Our Showrooms</h1>
+            <p>Explore vehicles from multiple showrooms</p>
+        </div>
+    </section>
+
+    <!-- Filters -->
+    <section class="container" style="padding: 40px 20px;">
+        <div class="card">
+            <h3>Filter Vehicles</h3>
+            <div class="grid grid-3" style="margin-top: 20px;">
+                <div class="form-group">
+                    <label>Vehicle Type</label>
+                    <select id="filterType">
+                        <option value="">All Types</option>
+                        <option value="Car">Car</option>
+                        <option value="Bike">Bike</option>
+                        <option value="Scooter">Scooter</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Availability</label>
+                    <select id="filterAvailability">
+                        <option value="">All</option>
+                        <option value="Available">Available</option>
+                        <option value="Sold">Sold</option>
+                        <option value="Rented">Rented</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Price Range</label>
+                    <select id="filterPrice">
+                        <option value="">All Prices</option>
+                        <option value="0-500000">Under ₹5 Lakh</option>
+                        <option value="500000-1000000">₹5-10 Lakh</option>
+                        <option value="1000000-2000000">₹10-20 Lakh</option>
+                        <option value="2000000-999999999">Above ₹20 Lakh</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="applyFilters()">Apply Filters</button>
+        </div>
+    </section>
+
+    <!-- Showrooms List -->
+    <section class="container" style="padding: 20px;">
+        <h2 class="section-title">Available Showrooms</h2>
+        <div id="showroomsList" class="grid grid-2">
+            <!-- Showrooms will be loaded here -->
+        </div>
+    </section>
+
+    <!-- Vehicles List -->
+    <section class="container" style="padding: 20px;">
+        <h2 class="section-title">Available Vehicles</h2>
+        <div id="vehiclesList" class="grid grid-3">
+            <!-- Vehicles will be loaded here -->
+        </div>
+    </section>
+
+    <!-- Vehicle Details Modal -->
+    <div id="vehicleModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('vehicleModal')">&times;</span>
+            <h2 id="modalVehicleTitle">Vehicle Details</h2>
+            <div id="modalVehicleContent">
+                <!-- Vehicle details will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        let allShowrooms = [];
+        let allVehicles = [];
+
+        async function loadShowrooms() {
+            const result = await apiRequest('/showrooms');
+            if (result.success) {
+                allShowrooms = result.data;
+                displayShowrooms(result.data);
+            } else {
+                showAlert('Failed to load showrooms', 'error');
+            }
+        }
+
+        async function loadVehicles() {
+            const result = await apiRequest('/search/vehicles');
+            if (result.success) {
+                allVehicles = result.data;
+                displayVehicles(result.data);
+            } else {
+                showAlert('Failed to load vehicles', 'error');
+            }
+        }
+
+        function displayShowrooms(showrooms) {
+            const container = document.getElementById('showroomsList');
+            container.innerHTML = '';
+
+            showrooms.forEach(showroom => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3 class="card-title">${showroom.Name}</h3>
+                        <span class="badge ${showroom.Status === 'Open' ? 'badge-success' : 'badge-danger'}">
+                            ${showroom.Status}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <p><i class="fas fa-map-marker-alt"></i> ${showroom.Address}</p>
+                        <p><i class="fas fa-phone"></i> ${showroom.Contact}</p>
+                        ${showroom.Opening_Time ? `<p><i class="fas fa-clock"></i> ${showroom.Opening_Time} - ${showroom.Closing_Time}</p>` : ''}
+                    </div>
+                    <div class="card-footer">
+                        <button class="btn btn-primary" onclick="viewShowroomVehicles(${showroom.ShowroomID})">
+                            View Vehicles
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function displayVehicles(vehicles) {
+            const container = document.getElementById('vehiclesList');
+            container.innerHTML = '';
+
+            if (vehicles.length === 0) {
+                container.innerHTML = '<p class="text-center">No vehicles found</p>';
+                return;
+            }
+
+            vehicles.forEach(vehicle => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3 class="card-title">${vehicle.Brand} ${vehicle.Model}</h3>
+                        <span class="badge ${getAvailabilityBadgeClass(vehicle.Availability)}">
+                            ${vehicle.Availability}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Type:</strong> ${vehicle.Type}</p>
+                        <p><strong>Year:</strong> ${vehicle.Year || 'N/A'}</p>
+                        <p><strong>Color:</strong> ${vehicle.Color || 'N/A'}</p>
+                        <p><strong>Mileage:</strong> ${vehicle.Mileage || 'N/A'}</p>
+                        <p><strong>Price:</strong> ₹${parseFloat(vehicle.Price).toLocaleString('en-IN')}</p>
+                    </div>
+                    <div class="card-footer">
+                        <button class="btn btn-primary" onclick="viewVehicleDetails(${vehicle.VehicleID})">
+                            View Details
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function getAvailabilityBadgeClass(availability) {
+            switch(availability) {
+                case 'Available': return 'badge-success';
+                case 'Sold': return 'badge-danger';
+                case 'Rented': return 'badge-warning';
+                default: return 'badge-info';
+            }
+        }
+
+        async function viewShowroomVehicles(showroomId) {
+            const result = await apiRequest(`/showrooms/${showroomId}/vehicles`);
+            if (result.success) {
+                displayVehicles(result.data);
+                window.scrollTo({ top: document.getElementById('vehiclesList').offsetTop - 100, behavior: 'smooth' });
+            }
+        }
+
+        async function viewVehicleDetails(vehicleId) {
+            const vehicle = allVehicles.find(v => v.VehicleID === vehicleId);
+            if (!vehicle) {
+                showAlert('Vehicle not found', 'error');
+                return;
+            }
+
+            document.getElementById('modalVehicleTitle').textContent = `${vehicle.Brand} ${vehicle.Model}`;
+            document.getElementById('modalVehicleContent').innerHTML = `
+                <div class="card-body">
+                    <p><strong>Type:</strong> ${vehicle.Type}</p>
+                    <p><strong>Brand:</strong> ${vehicle.Brand}</p>
+                    <p><strong>Model:</strong> ${vehicle.Model}</p>
+                    <p><strong>Year:</strong> ${vehicle.Year || 'N/A'}</p>
+                    <p><strong>Color:</strong> ${vehicle.Color || 'N/A'}</p>
+                    <p><strong>Mileage:</strong> ${vehicle.Mileage || 'N/A'}</p>
+                    <p><strong>Price:</strong> ₹${parseFloat(vehicle.Price).toLocaleString('en-IN')}</p>
+                    <p><strong>Availability:</strong> <span class="badge ${getAvailabilityBadgeClass(vehicle.Availability)}">${vehicle.Availability}</span></p>
+                    ${vehicle.Description ? `<p><strong>Description:</strong> ${vehicle.Description}</p>` : ''}
+                </div>
+            `;
+            openModal('vehicleModal');
+        }
+
+        function applyFilters() {
+            const type = document.getElementById('filterType').value;
+            const availability = document.getElementById('filterAvailability').value;
+            const priceRange = document.getElementById('filterPrice').value;
+
+            let filtered = [...allVehicles];
+
+            if (type) {
+                filtered = filtered.filter(v => v.Type === type);
+            }
+
+            if (availability) {
+                filtered = filtered.filter(v => v.Availability === availability);
+            }
+
+            if (priceRange) {
+                const [min, max] = priceRange.split('-').map(Number);
+                filtered = filtered.filter(v => v.Price >= min && v.Price <= max);
+            }
+
+            displayVehicles(filtered);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadShowrooms();
+            loadVehicles();
+        });
+    </script>
+    <script src="script.js"></script>
+</body>
+</html>
+
+
+
+
